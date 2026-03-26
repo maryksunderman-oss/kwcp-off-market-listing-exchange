@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KW Capital Partners | OFF MARKET Trading Floor</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #f8f6f2;
+      --card: #ffffff;
+      --text: #1b2230;
+      --muted: #6f6a61;
+      --line: #e8dfd3;
+      --accent: #c8102e;
+      --accent-2: #101828;
+      --good: #166534;
+      --warn: #92400e;
+      --bad: #991b1b;
+      --shadow: 0 14px 36px rgba(16, 24, 40, 0.08);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); }
+    .shell { max-width: 1400px; margin: 0 auto; padding: 24px; }
+    .hero {
+      background: linear-gradient(135deg, #111111 0%, #2b2b2b 55%, #c8102e 100%);
+      color: white; border-radius: 28px; padding: 28px; box-shadow: var(--shadow);
+      display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: center;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 2rem; }
+    .hero p { margin: 0; color: rgba(255,255,255,0.88); line-height: 1.5; }
+    .hero-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .metric {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(8px);
+      padding: 14px; border-radius: 16px;
+    }
+    .metric .label { font-size: 0.78rem; opacity: 0.8; }
+    .metric .value { font-size: 1.3rem; font-weight: 800; margin-top: 4px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 16px; align-items: center; justify-content: space-between; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line); background: white; border-radius: 999px; padding: 10px 14px; cursor: pointer; font-weight: 700;
+    }
+    .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .searchbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select, textarea, button { font: inherit; }
+    .searchbar input, .searchbar select, input[type="password"] {
+      min-width: 220px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: white;
+    }
+    .btn { padding: 11px 14px; border: none; border-radius: 12px; cursor: pointer; font-weight: 800; }
+    .btn.primary { background: var(--accent); color: white; }
+    .btn.secondary { background: white; border: 1px solid var(--line); color: var(--accent-2); }
+    .btn.good { background: #dcfce7; color: var(--good); }
+    .btn.warn { background: #fef3c7; color: var(--warn); }
+    .btn.danger { background: #fee2e2; color: var(--bad); }
+    .grid { display: grid; grid-template-columns: 420px 1fr; gap: 18px; align-items: start; }
+    .map-grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
+    }
+    .card h2, .card h3 { margin-top: 0; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 6px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
+    }
+    .field textarea { min-height: 92px; resize: vertical; }
+    .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: #ef4444; background: #fff7f7; }
+    .error { font-size: 0.78rem; color: var(--bad); margin-top: 4px; }
+    .helper { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .list { display: grid; gap: 12px; }
+    .item { border: 1px solid var(--line); border-radius: 16px; padding: 16px; background: linear-gradient(180deg, #fff, #fbfdff); }
+    .item-head { display: flex; justify-content: space-between; gap: 14px; align-items: start; margin-bottom: 8px; }
+    .item-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: 0.9rem; }
+    .pills, .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .pill { border-radius: 999px; padding: 7px 10px; font-size: 0.8rem; font-weight: 700; border: 1px solid var(--line); background: #f8fafc; }
+    .pill.good { background: #dcfce7; color: var(--good); border-color: #bbf7d0; }
+    .pill.warn { background: #fef3c7; color: var(--warn); border-color: #fde68a; }
+    .pill.bad { background: #fee2e2; color: var(--bad); border-color: #fecaca; }
+    .item-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .meta { color: var(--muted); font-size: 0.82rem; }
+    .empty { text-align: center; padding: 28px; color: var(--muted); border: 1px dashed var(--line); border-radius: 16px; background: #fff; }
+    .section-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .muted { color: var(--muted); }
+    .note { font-size: 0.9rem; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 14px; border-radius: 14px; margin-top: 14px; }
+    .warn-note { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
+    .success-note { background: #ecfdf5; border: 1px solid #a7f3d0; color: #166534; }
+    .footer-note { margin-top: 14px; font-size: 0.82rem; color: var(--muted); }
+    .topbar { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom: 18px; }
+    .split { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+    #map { height: 620px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
+    .hidden { display:none !important; }
+    .auth-shell { max-width: 920px; margin: 40px auto; }
+    .auth-grid { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+    .status-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+    .status-approved { background:#16a34a; }
+    .status-pending { background:#d97706; }
+    .status-rejected { background:#dc2626; }
+
+    .brand-stack { display:flex; align-items:center; gap:16px; margin-bottom:14px; }
+    .brand-mark {
+      width:64px; height:64px; border-radius:18px;
+      display:grid; place-items:center; font-weight:900; letter-spacing:0.08em;
+      background: linear-gradient(135deg, rgba(193,154,107,0.28), rgba(255,255,255,0.16));
+      border: 1px solid rgba(255,255,255,0.24);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+    .brand-mark span { font-size: 1.15rem; }
+    .eyebrow { font-size:0.78rem; text-transform:uppercase; letter-spacing:0.18em; color: rgba(255,255,255,0.72); margin-bottom:8px; font-weight:800; }
+    .brand-subtitle { color: rgba(255,255,255,0.8); font-size: 0.95rem; }
+    .hero strong { color: #f5ddbf; }
+    .lux-note { background: linear-gradient(180deg, #fffdf8, #fff); border:1px solid #ead9c2; color:#6b4b21; }
+    .brand-footer {
+      margin-top: 16px; padding: 14px 18px; border-radius: 16px;
+      background: linear-gradient(180deg, #0f172a, #172033); color: rgba(255,255,255,0.84);
+      border: 1px solid rgba(255,255,255,0.08);
+      display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    }
+    .brand-footer strong { color: #f5ddbf; }
+    @media (max-width: 1080px) { .hero, .grid, .map-grid, .auth-grid, .split { grid-template-columns: 1fr; } .hero-metrics { grid-template-columns: repeat(2,1fr);} }
+    @media (max-width: 720px) { .form-grid, .hero-metrics { grid-template-columns: 1fr; } .searchbar input, .searchbar select { min-width: 0; width: 100%; } }
+  </style>
+</head>
+<body>
+  <div id="authView" class="shell auth-shell">
+    <section class="hero" style="grid-template-columns:1.4fr 1fr;">
+      <div>
+        <div class="brand-stack">
+          <div class="brand-mark"><span>KW</span></div>
+          <div>
+            <div class="eyebrow">KW Capital Partners</div>
+            <div class="brand-subtitle">Luxury • Precision • Strategy • Care</div>
+          </div>
+        </div>
+        <h1>OFF MARKET Trading Floor</h1>
+        <p>A branded exchange for trusted agents to share discreet inventory, communicate buyer needs, request introductions, and collaborate in one secure exchange.</p>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric"><div class="label">Access model</div><div class="value">Verified</div></div>
+        <div class="metric"><div class="label">Listings</div><div class="value">Approval-gated</div></div>
+        <div class="metric"><div class="label">Messaging</div><div class="value">Private</div></div>
+        <div class="metric"><div class="label">Map search</div><div class="value">Live</div></div>
+      </div>
+    </section>
+    <div class="auth-grid" style="margin-top:18px;">
+      <section class="card">
+        <h2>Agent sign in</h2>
+        <form id="loginForm" class="form-grid">
+          <div class="field full"><label>Email</label><input name="email" type="email" required placeholder="name@brokerage.com" /></div>
+          <div class="field full"><label>Password</label><input name="password" type="password" required placeholder="Enter password" /></div>
+          <div class="full row-wrap"><button class="btn primary" type="submit">Sign in</button></div>
+        </form>
+        <div class="note lux-note">Admin demo login: <strong>admin@exchange.com</strong> / <strong>admin123</strong><br>Seeded agent login: <strong>mary@kwcp.com</strong> / <strong>welcome123</strong></div>
+      </section>
+      <section class="card">
+        <h2>Request agent access</h2>
+        <form id="registerForm" class="form-grid">
+          <div class="field"><label>Full name</label><input name="name" required placeholder="Mary Sunderman" /></div>
+          <div class="field"><label>Email</label><input name="email" type="email" required placeholder="mary@kwcp.com" /></div>
+          <div class="field"><label>Password</label><input name="password" type="password" required minlength="8" placeholder="Minimum 8 characters" /></div>
+          <div class="field full"><label>Phone</label><input name="phone" required placeholder="614-555-0100" /></div>
+          <div class="full row-wrap"><button class="btn primary" type="submit">Request access</button></div>
+        </form>
+        <div class="helper">Agents can log in only after admin approval.</div>
+      </section>
+    </div>
+    <div class="brand-footer">
+      <div><strong>KW Capital Partners</strong><br>Private inventory collaboration for trusted agents.</div>
+      <div>Shareable demo • In-person + Zoom ready • Approval-gated agent access</div>
+    </div>
+  </div>
+
+  <div id="appView" class="shell hidden">
+    <div class="topbar">
+      <div>
+        <div class="muted">KW Capital Partners exchange</div>
+        <div style="font-weight:800; font-size:1.05rem;" id="currentUserBadge">—</div>
+      </div>
+      <div class="row-wrap">
+        <span class="pill" id="userRolePill">Role</span>
+        
+        <button class="btn secondary" id="logoutBtn">Log out</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div>
+        <div class="brand-stack">
+          <div class="brand-mark"><span>KW</span></div>
+          <div>
+            <div class="eyebrow">Branded agent platform</div>
+            <div class="brand-subtitle">Curated off-market inventory exchange</div>
+          </div>
+        </div>
+        <h1>OFF MARKET Trading Floor</h1>
+        <p>Presented by <strong>KW Capital Partners</strong> — a private inventory and buyer-needs marketplace built for professional, high-trust agent collaboration.</p>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric"><div class="label">Approved opportunities</div><div class="value" id="metricListings">0</div></div>
+        <div class="metric"><div class="label">Buyer briefs</div><div class="value" id="metricNeeds">0</div></div>
+        <div class="metric"><div class="label">Intro requests</div><div class="value" id="metricIntros">0</div></div>
+        <div class="metric"><div class="label">Private messages</div><div class="value" id="metricMessages">0</div></div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button class="tab active" data-tab="exchange">Exchange</button>
+        <button class="tab" data-tab="matches">Matches</button>
+        <button class="tab" data-tab="map">Map Search</button>
+        <button class="tab" data-tab="messages">Messages</button>
+        <button class="tab hidden" data-tab="admin" id="adminTabBtn">Admin</button>
+      </div>
+      <div class="searchbar">
+        <input id="globalSearch" type="text" placeholder="Search by city, neighborhood, feature, price, agent, or client need..." />
+        <select id="mapTypeFilter">
+          <option value="all">Map: listings + buyers</option>
+          <option value="listing">Map: listings only</option>
+          <option value="buyer">Map: buyers only</option>
+        </select>
+        <button class="btn secondary" id="loadDemoBtn">Load sample exchange</button>
+        <button class="btn secondary" id="exportBtn">Export data</button>
+      </div>
+    </div>
+
+    <div id="exchangeView" class="grid">
+      <aside class="card">
+        <div class="section-title"><h2 style="margin:0;">Submit opportunity</h2></div>
+        <div class="tabs" style="margin-bottom:14px;">
+          <button class="tab active" data-entry="listing">Private listing</button>
+          <button class="tab" data-entry="buyer">Buyer need</button>
+        </div>
+
+        <form id="listingForm">
+          <div class="form-grid">
+            <div class="field full"><label>Property title</label><input name="title" required placeholder="Discreet Powell brick traditional" /></div>
+            <div class="field"><label>Street address</label><input name="address" required placeholder="123 Main St" /></div>
+            <div class="field"><label>City / Area</label><input name="area" required placeholder="Powell" /></div>
+            <div class="field"><label>State</label><input name="state" required placeholder="OH" value="OH" /></div>
+            <div class="field"><label>ZIP</label><input name="zip" required placeholder="43065" /></div>
+            <div class="field"><label>Neighborhood</label><input name="neighborhood" placeholder="Golf Village" /></div>
+            <div class="field"><label>Price</label><input name="price" required type="number" min="50000" step="1000" placeholder="850000" /></div>
+            <div class="field"><label>Beds</label><input name="beds" required type="number" min="1" step="1" placeholder="4" /></div>
+            <div class="field"><label>Baths</label><input name="baths" required type="number" min="1" step="0.5" placeholder="3.5" /></div>
+            <div class="field"><label>Square feet</label><input name="sqft" type="number" min="500" step="1" placeholder="3600" /></div>
+            <div class="field"><label>Timeline</label><input name="timeline" required placeholder="30-60 days" /></div>
+            <div class="field"><label>Seller openness</label>
+              <select name="sellerReadiness" required>
+                <option value="">Select</option>
+                <option>Ready now</option>
+                <option>Testing discreet demand</option>
+                <option>Will move for strong offer</option>
+              </select>
+            </div>
+            <div class="field"><label>Latitude</label><input name="lat" type="number" step="0.000001" placeholder="40.157" /></div>
+            <div class="field"><label>Longitude</label><input name="lng" type="number" step="0.000001" placeholder="-83.075" /></div>
+            <div class="field full"><label>Key features</label><input name="features" placeholder="First-floor primary, 3-car garage, finished lower level" /></div>
+            <div class="field full"><label>Notes for agents</label><textarea name="notes" placeholder="Showings only by direct introduction. Seller open to strong prequalified buyers."></textarea></div>
+            <div class="field"><label>Confidentiality</label>
+              <select name="confidentiality" required>
+                <option>Agent-only</option>
+                <option>Brokerage-only</option>
+                <option>Can share with signed NDA</option>
+              </select>
+            </div>
+            <div class="field"><label>Status</label>
+              <select name="status" required>
+                <option>Active quietly</option>
+                <option>Coming soon privately</option>
+                <option>Pocket prospect</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-wrap" style="margin-top:14px;">
+            <button class="btn primary" type="submit">Submit listing for approval</button>
+            <button class="btn secondary" type="reset">Clear</button>
+          </div>
+        </form>
+
+        <form id="buyerForm" class="hidden">
+          <div class="form-grid">
+            <div class="field full"><label>Buyer profile name</label><input name="title" required placeholder="Executive buyer relocating for summer" /></div>
+            <div class="field"><label>Preferred area</label><input name="area" required placeholder="Dublin" /></div>
+            <div class="field"><label>State</label><input name="state" required value="OH" placeholder="OH" /></div>
+            <div class="field"><label>Neighborhood preference</label><input name="neighborhood" placeholder="Jerome Village / Muirfield" /></div>
+            <div class="field"><label>Minimum price</label><input name="minPrice" required type="number" min="50000" step="1000" placeholder="600000" /></div>
+            <div class="field"><label>Maximum price</label><input name="maxPrice" required type="number" min="50000" step="1000" placeholder="950000" /></div>
+            <div class="field"><label>Minimum beds</label><input name="beds" required type="number" min="1" step="1" placeholder="4" /></div>
+            <div class="field"><label>Minimum baths</label><input name="baths" required type="number" min="1" step="0.5" placeholder="2.5" /></div>
+            <div class="field"><label>Minimum square feet</label><input name="sqft" type="number" min="500" step="1" placeholder="3000" /></div>
+            <div class="field"><label>Purchase timeline</label><input name="timeline" required placeholder="Within 90 days" /></div>
+            <div class="field"><label>Target latitude</label><input name="lat" type="number" step="0.000001" placeholder="40.115" /></div>
+            <div class="field"><label>Target longitude</label><input name="lng" type="number" step="0.000001" placeholder="-83.114" /></div>
+            <div class="field full"><label>Must-haves</label><input name="features" placeholder="Private office, fenced yard, main-level guest suite" /></div>
+            <div class="field full"><label>Notes for listing agents</label><textarea name="notes" placeholder="Fully underwritten. Open to cosmetic updates. Needs easy commute access."></textarea></div>
+            <div class="field"><label>Buyer strength</label>
+              <select name="strength" required>
+                <option>Fully underwritten</option>
+                <option>Pre-approved</option>
+                <option>Cash buyer</option>
+                <option>Home-to-sell</option>
+              </select>
+            </div>
+            <div class="field"><label>Visibility</label>
+              <select name="visibility" required>
+                <option>Agent-only</option>
+                <option>Brokerage-only</option>
+                <option>By referral introduction</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-wrap" style="margin-top:14px;">
+            <button class="btn primary" type="submit">Submit buyer need for approval</button>
+            <button class="btn secondary" type="reset">Clear</button>
+          </div>
+        </form>
+
+        <div class="note">Submission requires an approved agent account and admin approval before records become visible in the exchange.</div>
+      </aside>
+
+      <main>
+        <section class="card" style="margin-bottom:18px;">
+          <div class="section-title">
+            <div>
+              <h2 style="margin:0;">Private listings</h2>
+              <div class="muted">Only admin-approved records are visible to the exchange.</div>
+            </div>
+            <div class="pill">Results: <span id="listingCount">0</span></div>
+          </div>
+          <div id="listingsContainer" class="list"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">
+            <div>
+              <h2 style="margin:0;">Buyer briefs</h2>
+              <div class="muted">Approved buyer demand shared by verified agents.</div>
+            </div>
+            <div class="pill">Results: <span id="buyerCount">0</span></div>
+          </div>
+          <div id="buyersContainer" class="list"></div>
+        </section>
+      </main>
+    </div>
+
+    <div id="matchesView" class="hidden">
+      <section class="card">
+        <div class="section-title">
+          <div>
+            <h2 style="margin:0;">Potential matches</h2>
+            <div class="muted">Scored using area, neighborhood, price range, beds, baths, square footage, and feature overlap.</div>
+          </div>
+          <div class="pill good">Approval-aware matching engine</div>
+        </div>
+        <div id="matchesContainer" class="list"></div>
+      </section>
+    </div>
+
+    <div id="mapView" class="hidden">
+      <div class="map-grid">
+        <section class="card">
+          <div class="section-title"><h2 style="margin:0;">Map search</h2></div>
+          <div class="form-grid">
+            <div class="field full"><label>Find by city, neighborhood, or feature</label><input id="mapSearchInput" placeholder="Powell, Jerome Village, 3-car garage" /></div>
+            <div class="field"><label>Min price</label><input id="mapMinPrice" type="number" min="0" step="1000" placeholder="500000" /></div>
+            <div class="field"><label>Max price</label><input id="mapMaxPrice" type="number" min="0" step="1000" placeholder="1200000" /></div>
+          </div>
+          <div class="row-wrap" style="margin-top:14px;">
+            <button class="btn primary" id="applyMapFiltersBtn">Apply map filters</button>
+            <button class="btn secondary" id="resetMapFiltersBtn">Reset</button>
+          </div>
+          <div class="note" id="mapStatus">Markers appear for approved records with latitude and longitude. Records without coordinates remain searchable in the exchange list.</div>
+          <div style="margin-top:16px;">
+            <h3 style="margin-bottom:10px;">Mapped records</h3>
+            <div id="mapResults" class="list"></div>
+          </div>
+        </section>
+        <section class="card"><div id="map"></div></section>
+      </div>
+    </div>
+
+    <div id="messagesView" class="hidden">
+      <div class="split">
+        <section class="card">
+          <div class="section-title">
+            <div>
+              <h2 style="margin:0;">Introduction requests</h2>
+              <div class="muted">Controlled handoff requests between listing and buyer agents.</div>
+            </div>
+            <div class="pill">Open + closed</div>
+          </div>
+          <div id="introRequestsContainer" class="list"></div>
+        </section>
+        <section class="card">
+          <div class="section-title">
+            <div>
+              <h2 style="margin:0;">Private messages</h2>
+              <div class="muted">Agent-to-agent conversation log.</div>
+            </div>
+            <div class="pill">Secure workspace</div>
+          </div>
+          <form id="messageForm" class="form-grid">
+            <div class="field"><label>Recipient</label><select name="toUserId" id="messageRecipient"></select></div>
+            <div class="field"><label>Subject</label><input name="subject" required placeholder="Buyer interest in Jerome Village listing" /></div>
+            <div class="field full"><label>Message</label><textarea name="body" required placeholder="My buyers may be a fit. Can we discuss timing and confidentiality terms?"></textarea></div>
+            <div class="full row-wrap"><button class="btn primary" type="submit">Send private message</button></div>
+          </form>
+          <div id="messagesContainer" class="list" style="margin-top:16px;"></div>
+        </section>
+      </div>
+    </div>
+
+    <div id="adminView" class="hidden">
+      <section class="card" style="margin-bottom:18px;">
+        <div class="section-title">
+          <div>
+            <h2 style="margin:0;">Admin approval queue</h2>
+            <div class="muted">Approve agents, listings, buyer needs, and introduction requests.</div>
+          </div>
+          <div class="pill warn">Admin only</div>
+        </div>
+        <div class="split">
+          <div>
+            <h3>Pending agents</h3>
+            <div id="pendingAgentsContainer" class="list"></div>
+          </div>
+          <div>
+            <h3>Pending listings</h3>
+            <div id="pendingListingsContainer" class="list"></div>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="split">
+          <div>
+            <h3>Pending buyer needs</h3>
+            <div id="pendingBuyersContainer" class="list"></div>
+          </div>
+          <div>
+            <h3>Pending introduction requests</h3>
+            <div id="pendingIntrosContainer" class="list"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+    <div class="brand-footer">
+      <div><strong>OFF MARKET Trading Floor</strong><br>Powered by KW Capital Partners</div>
+      <div>For internal agent collaboration, introductions, and discreet inventory positioning.</div>
+    </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const STORAGE_KEY = 'off_market_exchange_kwcp_v1';
+    const DEFAULT_CENTER = [40.102, -83.114];
+    let map;
+    let markersLayer;
+    const state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            users: parsed.users || seedUsers(),
+            currentUserId: parsed.currentUserId || null,
+            listings: parsed.listings || [],
+            buyers: parsed.buyers || [],
+            messages: parsed.messages || [],
+            introRequests: parsed.introRequests || []
+          };
+        }
+      } catch {}
+      return { users: seedUsers(), currentUserId: null, listings: [], buyers: [], messages: [], introRequests: [] };
+    }
+
+    function seedUsers() {
+      return [
+        { id: uid(), name: 'Exchange Admin', email: 'admin@exchange.com', password: 'admin123', brokerage: 'KW Capital Partners', phone: '—', role: 'admin', approvalStatus: 'approved' },
+        { id: uid(), name: 'Mary Sunderman', email: 'mary@kwcp.com', password: 'welcome123', brokerage: 'KW Capital Partners', phone: '614-555-0100', role: 'agent', approvalStatus: 'approved' }
+      ];
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function uid() { return Math.random().toString(36).slice(2, 10); }
+    function currentUser() { return state.users.find(u => u.id === state.currentUserId) || null; }
+    function isAdmin() { return currentUser()?.role === 'admin'; }
+    function formatCurrency(v) { return (v === '' || v == null || Number.isNaN(Number(v))) ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(v)); }
+    function escapeHtml(str='') { return str.toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+    function normalize(t='') { return t.toLowerCase().trim(); }
+    function splitFeatures(text='') { return text.split(',').map(s => normalize(s)).filter(Boolean); }
+    function getApprovedListings() { return state.listings.filter(x => x.approvalStatus === 'approved'); }
+    function getApprovedBuyers() { return state.buyers.filter(x => x.approvalStatus === 'approved'); }
+    function lookupUser(id) { return state.users.find(u => u.id === id); }
+    function clearFieldErrors(form) {
+      form.querySelectorAll('.field').forEach(f => f.classList.remove('invalid'));
+      form.querySelectorAll('.error').forEach(e => e.remove());
+    }
+
+    function addFieldError(input, message) {
+      const field = input.closest('.field');
+      if (!field) return;
+      field.classList.add('invalid');
+      const err = document.createElement('div');
+      err.className = 'error';
+      err.textContent = message;
+      field.appendChild(err);
+    }
+
+    function getFormData(form) {
+      const data = Object.fromEntries(new FormData(form).entries());
+      Object.keys(data).forEach(k => data[k] = typeof data[k] === 'string' ? data[k].trim() : data[k]);
+      return data;
+    }
+
+    function requireApprovedAgentAction() {
+      const user = currentUser();
+      if (!user) { alert('Please sign in.'); return false; }
+      if (user.approvalStatus !== 'approved') { alert('Your agent account is not approved yet.'); return false; }
+      return true;
+    }
+
+    function validateRegistration(form, data) {
+      clearFieldErrors(form);
+      let ok = true;
+      data.brokerage = 'KW Capital Partners';
+      if (state.users.some(u => normalize(u.email) === normalize(data.email))) {
+        addFieldError(form.elements.email, 'This email is already registered.'); ok = false;
+      }
+      if (!/^\S+@\S+\.\S+$/.test(data.email)) { addFieldError(form.elements.email, 'Enter a valid email address.'); ok = false; }
+      if ((data.password || '').length < 8) { addFieldError(form.elements.password, 'Password must be at least 8 characters.'); ok = false; }
+      return ok;
+    }
+
+    function validateListing(form, data) {
+      clearFieldErrors(form);
+      let ok = true;
+      const price = Number(data.price), beds = Number(data.beds), baths = Number(data.baths), sqft = Number(data.sqft || 0);
+      if (price < 50000) { addFieldError(form.elements.price, 'Price must be at least $50,000.'); ok = false; }
+      if (beds < 1) { addFieldError(form.elements.beds, 'Beds must be at least 1.'); ok = false; }
+      if (baths < 1) { addFieldError(form.elements.baths, 'Baths must be at least 1.'); ok = false; }
+      if (sqft && sqft < 500) { addFieldError(form.elements.sqft, 'Square footage must be at least 500 if provided.'); ok = false; }
+      if (!/^\d{5}$/.test(data.zip)) { addFieldError(form.elements.zip, 'ZIP must be 5 digits.'); ok = false; }
+      if (data.lat && (Number(data.lat) < -90 || Number(data.lat) > 90)) { addFieldError(form.elements.lat, 'Latitude must be between -90 and 90.'); ok = false; }
+      if (data.lng && (Number(data.lng) < -180 || Number(data.lng) > 180)) { addFieldError(form.elements.lng, 'Longitude must be between -180 and 180.'); ok = false; }
+      return ok;
+    }
+
+    function validateBuyer(form, data) {
+      clearFieldErrors(form);
+      let ok = true;
+      const minPrice = Number(data.minPrice), maxPrice = Number(data.maxPrice), beds = Number(data.beds), baths = Number(data.baths), sqft = Number(data.sqft || 0);
+      if (minPrice < 50000) { addFieldError(form.elements.minPrice, 'Minimum price must be at least $50,000.'); ok = false; }
+      if (maxPrice < minPrice) { addFieldError(form.elements.maxPrice, 'Maximum price must be greater than or equal to minimum price.'); ok = false; }
+      if (beds < 1) { addFieldError(form.elements.beds, 'Minimum beds must be at least 1.'); ok = false; }
+      if (baths < 1) { addFieldError(form.elements.baths, 'Minimum baths must be at least 1.'); ok = false; }
+      if (sqft && sqft < 500) { addFieldError(form.elements.sqft, 'Square footage must be at least 500 if provided.'); ok = false; }
+      if (data.lat && (Number(data.lat) < -90 || Number(data.lat) > 90)) { addFieldError(form.elements.lat, 'Latitude must be between -90 and 90.'); ok = false; }
+      if (data.lng && (Number(data.lng) < -180 || Number(data.lng) > 180)) { addFieldError(form.elements.lng, 'Longitude must be between -180 and 180.'); ok = false; }
+      return ok;
+    }
+
+    function calculateMatches() {
+      const listings = getApprovedListings();
+      const buyers = getApprovedBuyers();
+      const matches = [];
+      for (const listing of listings) {
+        for (const buyer of buyers) {
+          let score = 0;
+          const reasons = [];
+          const areaMatch = (normalize(listing.area).includes(normalize(buyer.area)) || normalize(buyer.area).includes(normalize(listing.area)));
+          if (areaMatch) { score += 30; reasons.push('Area alignment'); }
+          if (listing.neighborhood && buyer.neighborhood && (normalize(listing.neighborhood).includes(normalize(buyer.neighborhood)) || normalize(buyer.neighborhood).includes(normalize(listing.neighborhood)))) { score += 15; reasons.push('Neighborhood preference'); }
+          const price = Number(listing.price || 0), min = Number(buyer.minPrice || 0), max = Number(buyer.maxPrice || 0);
+          if (price >= min && price <= max) { score += 25; reasons.push('Within buyer budget'); }
+          else if (price <= max * 1.07 && price >= min * 0.9) { score += 10; reasons.push('Near budget range'); }
+          if (Number(listing.beds || 0) >= Number(buyer.beds || 0)) { score += 10; reasons.push('Bed count works'); }
+          if (Number(listing.baths || 0) >= Number(buyer.baths || 0)) { score += 8; reasons.push('Bath count works'); }
+          if (Number(listing.sqft || 0) && Number(buyer.sqft || 0) && Number(listing.sqft) >= Number(buyer.sqft)) { score += 8; reasons.push('Square footage works'); }
+          const listingFeatures = splitFeatures(listing.features), buyerFeatures = splitFeatures(buyer.features);
+          const overlaps = buyerFeatures.filter(f => listingFeatures.some(lf => lf.includes(f) || f.includes(lf)));
+          if (overlaps.length) { score += Math.min(16, overlaps.length * 4); reasons.push(`Feature overlap: ${overlaps.slice(0,3).join(', ')}`); }
+          if (score >= 35) matches.push({ id: uid(), listing, buyer, score, reasons });
+        }
+      }
+      return matches.sort((a,b) => b.score - a.score);
+    }
+
+    function filterItems(items, search) {
+      if (!search) return items;
+      return items.filter(item => JSON.stringify(item).toLowerCase().includes(search));
+    }
+
+    function canViewRecord(record) {
+      const user = currentUser();
+      if (!user) return false;
+      if (user.role === 'admin') return true;
+      if (record.approvalStatus !== 'approved') return false;
+      if (record.visibilityScope === 'Brokerage-only' || record.confidentiality === 'Brokerage-only') {
+        return normalize(record.brokerage) === normalize(user.brokerage) || record.ownerUserId === user.id;
+      }
+      return true;
+    }
+
+    function renderListings(listings) {
+      const container = document.getElementById('listingsContainer');
+      const visible = listings.filter(canViewRecord);
+      container.innerHTML = visible.length ? visible.map(item => {
+        const owner = lookupUser(item.ownerUserId) || {};
+        return `
+          <article class="item">
+            <div class="item-head">
+              <div>
+                <div class="item-title">${escapeHtml(item.title)}</div>
+                <div class="sub">${escapeHtml(item.address || 'Private address')} · ${escapeHtml(item.area || 'Unknown area')}${item.neighborhood ? ' · ' + escapeHtml(item.neighborhood) : ''}</div>
+              </div>
+              <div class="pill good">${formatCurrency(item.price)}</div>
+            </div>
+            <div class="pills">
+              <span class="pill">${item.beds} beds</span>
+              <span class="pill">${item.baths} baths</span>
+              <span class="pill">${item.sqft ? Number(item.sqft).toLocaleString() + ' sf' : 'Sq ft n/a'}</span>
+              <span class="pill warn">${escapeHtml(item.status || 'Active')}</span>
+              <span class="pill">${escapeHtml(item.confidentiality || 'Agent-only')}</span>
+              <span class="pill good">Approved</span>
+            </div>
+            ${item.features ? `<div><strong>Features:</strong> ${escapeHtml(item.features)}</div>` : ''}
+            ${item.notes ? `<div style="margin-top:8px;"><strong>Notes:</strong> ${escapeHtml(item.notes)}</div>` : ''}
+            <div class="item-actions">
+              <div class="meta">Agent: ${escapeHtml(owner.name || item.agentName || 'Unknown')} · Brokerage: ${escapeHtml(item.brokerage || '—')} · Added ${new Date(item.createdAt).toLocaleDateString()}</div>
+              <div class="row-wrap">
+                <button class="btn secondary" onclick="requestIntroduction('listing','${item.id}')">Request intro</button>
+                <button class="btn secondary" onclick="startMessageTo('${item.ownerUserId}','Listing: ${escapeHtml(item.title).replace(/'/g, '&#039;')}')">Message agent</button>
+                ${item.ownerUserId === currentUser()?.id || isAdmin() ? `<button class="btn danger" onclick="deleteItem('listing','${item.id}')">Delete</button>` : ''}
+              </div>
+            </div>
+          </article>`;
+      }).join('') : `<div class="empty">No approved off-market listings match your current permissions.</div>`;
+      document.getElementById('listingCount').textContent = visible.length;
+    }
+
+    function renderBuyers(buyers) {
+      const container = document.getElementById('buyersContainer');
+      const visible = buyers.filter(canViewRecord);
+      container.innerHTML = visible.length ? visible.map(item => {
+        const owner = lookupUser(item.ownerUserId) || {};
+        return `
+          <article class="item">
+            <div class="item-head">
+              <div>
+                <div class="item-title">${escapeHtml(item.title)}</div>
+                <div class="sub">${escapeHtml(item.area || 'Unknown area')}${item.neighborhood ? ' · ' + escapeHtml(item.neighborhood) : ''}</div>
+              </div>
+              <div class="pill good">${formatCurrency(item.minPrice)} – ${formatCurrency(item.maxPrice)}</div>
+            </div>
+            <div class="pills">
+              <span class="pill">${item.beds}+ beds</span>
+              <span class="pill">${item.baths}+ baths</span>
+              <span class="pill">${item.sqft ? Number(item.sqft).toLocaleString() + '+ sf' : 'Sq ft flexible'}</span>
+              <span class="pill warn">${escapeHtml(item.strength || 'Pre-approved')}</span>
+              <span class="pill">${escapeHtml(item.visibility || 'Agent-only')}</span>
+              <span class="pill good">Approved</span>
+            </div>
+            ${item.features ? `<div><strong>Must-haves:</strong> ${escapeHtml(item.features)}</div>` : ''}
+            ${item.notes ? `<div style="margin-top:8px;"><strong>Notes:</strong> ${escapeHtml(item.notes)}</div>` : ''}
+            <div class="item-actions">
+              <div class="meta">Agent: ${escapeHtml(owner.name || item.agentName || 'Unknown')} · Brokerage: ${escapeHtml(item.brokerage || '—')} · Added ${new Date(item.createdAt).toLocaleDateString()}</div>
+              <div class="row-wrap">
+                <button class="btn secondary" onclick="requestIntroduction('buyer','${item.id}')">Request intro</button>
+                <button class="btn secondary" onclick="startMessageTo('${item.ownerUserId}','Buyer need: ${escapeHtml(item.title).replace(/'/g, '&#039;')}')">Message agent</button>
+                ${item.ownerUserId === currentUser()?.id || isAdmin() ? `<button class="btn danger" onclick="deleteItem('buyer','${item.id}')">Delete</button>` : ''}
+              </div>
+            </div>
+          </article>`;
+      }).join('') : `<div class="empty">No approved buyer needs match your current permissions.</div>`;
+      document.getElementById('buyerCount').textContent = visible.length;
+    }
+
+    function renderMatches(matches) {
+      const container = document.getElementById('matchesContainer');
+      const visible = matches.filter(m => canViewRecord(m.listing) && canViewRecord(m.buyer));
+      container.innerHTML = visible.length ? visible.map(match => `
+        <article class="item">
+          <div class="item-head">
+            <div>
+              <div class="item-title">${escapeHtml(match.listing.title)} ↔ ${escapeHtml(match.buyer.title)}</div>
+              <div class="sub">${escapeHtml(match.listing.area)} · ${formatCurrency(match.listing.price)} · Buyer range ${formatCurrency(match.buyer.minPrice)}–${formatCurrency(match.buyer.maxPrice)}</div>
+            </div>
+            <div class="pill good">Match score ${match.score}</div>
+          </div>
+          <div class="pills">${match.reasons.map(r => `<span class="pill">${escapeHtml(r)}</span>`).join('')}</div>
+          <div class="item-actions">
+            
+            <div class="row-wrap">
+              <button class="btn secondary" onclick="createMatchIntroduction('${match.listing.id}','${match.buyer.id}')">Request mutual intro</button>
+              <button class="btn secondary" onclick="startMessageTo('${match.listing.ownerUserId}','Match re: ${escapeHtml(match.listing.title).replace(/'/g, '&#039;')}')">Message listing agent</button>
+            </div>
+          </div>
+        </article>
+      `).join('') : `<div class="empty">No likely matches yet. Add approved listings and buyer needs to activate the match engine.</div>`;
+    }
+
+    function renderMessages() {
+      const user = currentUser();
+      const msgs = state.messages.filter(m => m.fromUserId === user.id || m.toUserId === user.id).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const container = document.getElementById('messagesContainer');
+      container.innerHTML = msgs.length ? msgs.map(m => {
+        const from = lookupUser(m.fromUserId) || {}; const to = lookupUser(m.toUserId) || {};
+        return `<article class="item"><div class="item-head"><div><div class="item-title">${escapeHtml(m.subject)}</div><div class="sub">From ${escapeHtml(from.name || 'Unknown')} to ${escapeHtml(to.name || 'Unknown')}</div></div><div class="pill ${m.toUserId === user.id && !m.readAt ? 'warn' : ''}">${m.toUserId === user.id && !m.readAt ? 'Unread' : 'Sent'}</div></div><div>${escapeHtml(m.body)}</div><div class="item-actions"><div class="meta">${new Date(m.createdAt).toLocaleString()}</div></div></article>`;
+      }).join('') : `<div class="empty">No private messages yet.</div>`;
+      msgs.filter(m => m.toUserId === user.id && !m.readAt).forEach(m => m.readAt = new Date().toISOString());
+    }
+
+    function renderIntroRequests() {
+      const user = currentUser();
+      const intros = state.introRequests.filter(r => r.requestorUserId === user.id || r.targetUserId === user.id || isAdmin()).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const container = document.getElementById('introRequestsContainer');
+      container.innerHTML = intros.length ? intros.map(r => {
+        const req = lookupUser(r.requestorUserId) || {}; const target = lookupUser(r.targetUserId) || {};
+        return `<article class="item"><div class="item-head"><div><div class="item-title">${escapeHtml(r.subject)}</div><div class="sub">Requested by ${escapeHtml(req.name || 'Unknown')} → ${escapeHtml(target.name || 'Unknown')}</div></div><div class="pill ${r.status === 'approved' ? 'good' : r.status === 'rejected' ? 'bad' : 'warn'}">${escapeHtml(r.status)}</div></div><div>${escapeHtml(r.body)}</div><div class="item-actions"><div class="meta">${new Date(r.createdAt).toLocaleString()}</div><div class="row-wrap">${r.targetUserId === user.id && r.status === 'pending' ? `<button class="btn good" onclick="approveIntro('${r.id}')">Approve</button><button class="btn danger" onclick="rejectIntro('${r.id}')">Reject</button>` : ''}</div></div></article>`;
+      }).join('') : `<div class="empty">No introduction requests yet.</div>`;
+    }
+
+    function renderAdminQueues() {
+      document.getElementById('pendingAgentsContainer').innerHTML = renderQueue(
+        state.users.filter(u => u.approvalStatus === 'pending' && u.role !== 'admin'),
+        u => `
+          <article class="item"><div class="item-head"><div><div class="item-title">${escapeHtml(u.name)}</div><div class="sub">${escapeHtml(u.email)}</div></div><div class="pill warn">Pending</div></div>
+          
+          <div class="item-actions"><div class="meta">Phone: ${escapeHtml(u.phone || '—')}</div><div class="row-wrap"><button class="btn good" onclick="approveAgent('${u.id}')">Approve</button><button class="btn danger" onclick="rejectAgent('${u.id}')">Reject</button></div></div></article>`
+      );
+      document.getElementById('pendingListingsContainer').innerHTML = renderQueue(
+        state.listings.filter(x => x.approvalStatus === 'pending'),
+        x => `<article class="item"><div class="item-head"><div><div class="item-title">${escapeHtml(x.title)}</div><div class="sub">${escapeHtml(x.area)} · ${formatCurrency(x.price)}</div></div><div class="pill warn">Pending</div></div><div class="pills"><span class="pill">${escapeHtml(x.confidentiality)}</span></div><div class="item-actions"><div class="meta">Submitted by ${escapeHtml(x.agentName)}</div><div class="row-wrap"><button class="btn good" onclick="approveRecord('listing','${x.id}')">Approve</button><button class="btn danger" onclick="rejectRecord('listing','${x.id}')">Reject</button></div></div></article>`
+      );
+      document.getElementById('pendingBuyersContainer').innerHTML = renderQueue(
+        state.buyers.filter(x => x.approvalStatus === 'pending'),
+        x => `<article class="item"><div class="item-head"><div><div class="item-title">${escapeHtml(x.title)}</div><div class="sub">${escapeHtml(x.area)} · ${formatCurrency(x.minPrice)}-${formatCurrency(x.maxPrice)}</div></div><div class="pill warn">Pending</div></div><div class="pills"><span class="pill">${escapeHtml(x.visibility)}</span></div><div class="item-actions"><div class="meta">Submitted by ${escapeHtml(x.agentName)}</div><div class="row-wrap"><button class="btn good" onclick="approveRecord('buyer','${x.id}')">Approve</button><button class="btn danger" onclick="rejectRecord('buyer','${x.id}')">Reject</button></div></div></article>`
+      );
+      document.getElementById('pendingIntrosContainer').innerHTML = renderQueue(
+        state.introRequests.filter(x => x.adminStatus === 'pending'),
+        x => `<article class="item"><div class="item-head"><div><div class="item-title">${escapeHtml(x.subject)}</div><div class="sub">${escapeHtml((lookupUser(x.requestorUserId)||{}).name || 'Unknown')} → ${escapeHtml((lookupUser(x.targetUserId)||{}).name || 'Unknown')}</div></div><div class="pill warn">Pending</div></div><div>${escapeHtml(x.body)}</div><div class="item-actions"><div class="meta">Created ${new Date(x.createdAt).toLocaleString()}</div><div class="row-wrap"><button class="btn good" onclick="adminApproveIntro('${x.id}')">Approve</button><button class="btn danger" onclick="adminRejectIntro('${x.id}')">Reject</button></div></div></article>`
+      );
+    }
+
+    function renderQueue(items, renderFn) {
+      return items.length ? items.map(renderFn).join('') : `<div class="empty">Nothing pending.</div>`;
+    }
+
+    function renderRecipients() {
+      const user = currentUser();
+      const recipients = state.users.filter(u => u.id !== user.id && u.approvalStatus === 'approved');
+      document.getElementById('messageRecipient').innerHTML = recipients.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+    }
+
+    function renderMap() {
+      const mapType = document.getElementById('mapTypeFilter').value;
+      const search = normalize(document.getElementById('mapSearchInput').value || '');
+      const minPrice = Number(document.getElementById('mapMinPrice').value || 0);
+      const maxPrice = Number(document.getElementById('mapMaxPrice').value || 999999999);
+      const source = [];
+      if (mapType === 'all' || mapType === 'listing') source.push(...getApprovedListings().map(x => ({...x, recordType:'listing'})));
+      if (mapType === 'all' || mapType === 'buyer') source.push(...getApprovedBuyers().map(x => ({...x, recordType:'buyer'})));
+      const filtered = source.filter(canViewRecord).filter(item => {
+        const text = JSON.stringify(item).toLowerCase();
+        if (search && !text.includes(search)) return false;
+        const low = item.recordType === 'listing' ? Number(item.price || 0) : Number(item.minPrice || 0);
+        const high = item.recordType === 'listing' ? Number(item.price || 0) : Number(item.maxPrice || 0);
+        return high >= minPrice && low <= maxPrice;
+      });
+      const mappable = filtered.filter(item => item.lat && item.lng);
+      if (markersLayer) markersLayer.clearLayers();
+      const bounds = [];
+      mappable.forEach(item => {
+        const owner = lookupUser(item.ownerUserId) || {};
+        const label = item.recordType === 'listing' ? `${escapeHtml(item.title)}<br>${formatCurrency(item.price)}` : `${escapeHtml(item.title)}<br>${formatCurrency(item.minPrice)} - ${formatCurrency(item.maxPrice)}`;
+        const marker = L.marker([Number(item.lat), Number(item.lng)]).bindPopup(`<strong>${label}</strong><br>${escapeHtml(item.area)}<br>${escapeHtml(owner.name || '')}`);
+        markersLayer.addLayer(marker);
+        bounds.push([Number(item.lat), Number(item.lng)]);
+      });
+      if (bounds.length) map.fitBounds(bounds, { padding: [30,30] }); else map.setView(DEFAULT_CENTER, 10);
+      document.getElementById('mapResults').innerHTML = filtered.length ? filtered.map(item => `<article class="item"><div class="item-head"><div><div class="item-title">${escapeHtml(item.title)}</div><div class="sub">${escapeHtml(item.area)}${item.neighborhood ? ' · ' + escapeHtml(item.neighborhood) : ''}</div></div><div class="pill ${item.recordType === 'listing' ? 'good' : 'warn'}">${item.recordType}</div></div><div class="pills"><span class="pill">${item.lat && item.lng ? 'Mapped' : 'No coordinates'}</span><span class="pill">${item.recordType === 'listing' ? formatCurrency(item.price) : `${formatCurrency(item.minPrice)}-${formatCurrency(item.maxPrice)}`}</span></div></article>`).join('') : `<div class="empty">No records match the current map filters.</div>`;
+      document.getElementById('mapStatus').textContent = mappable.length ? `${mappable.length} records mapped.` : 'No matching approved records have coordinates yet.';
+    }
+
+    function initMap() {
+      if (map) return;
+      if (!window.L) {
+        document.getElementById('map').innerHTML = '<div class="empty">Map library could not load. Open this file with internet access to enable map tiles.</div>';
+        return;
+      }
+      map = L.map('map').setView(DEFAULT_CENTER, 10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+      renderMap();
+    }
+
+    function switchTab(name) {
+      ['exchange','matches','map','messages','admin'].forEach(tab => {
+        const el = document.getElementById(tab + 'View');
+        if (el) el.classList.toggle('hidden', tab !== name);
+      });
+      document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      if (name === 'map') setTimeout(() => { initMap(); if (map) map.invalidateSize(); renderMap(); }, 50);
+    }
+
+    function render() {
+      const user = currentUser();
+      document.getElementById('authView').classList.toggle('hidden', !!user);
+      document.getElementById('appView').classList.toggle('hidden', !user);
+      if (!user) return;
+
+      document.getElementById('currentUserBadge').textContent = `${user.name} · ${user.email}`;
+      document.getElementById('userRolePill').textContent = user.role === 'admin' ? 'Admin' : 'Verified Agent';
+      
+      document.getElementById('adminTabBtn').classList.toggle('hidden', !isAdmin());
+
+      const search = normalize(document.getElementById('globalSearch').value || '');
+      const listings = filterItems(getApprovedListings(), search);
+      const buyers = filterItems(getApprovedBuyers(), search);
+      const matches = calculateMatches().filter(m => !search || JSON.stringify(m).toLowerCase().includes(search));
+      const visibleMessages = state.messages.filter(m => m.fromUserId === user.id || m.toUserId === user.id);
+      const visibleIntros = state.introRequests.filter(m => m.requestorUserId === user.id || m.targetUserId === user.id || isAdmin());
+
+      document.getElementById('metricListings').textContent = getApprovedListings().filter(canViewRecord).length;
+      document.getElementById('metricNeeds').textContent = getApprovedBuyers().filter(canViewRecord).length;
+      document.getElementById('metricIntros').textContent = visibleIntros.length;
+      document.getElementById('metricMessages').textContent = visibleMessages.length;
+
+      renderListings(listings);
+      renderBuyers(buyers);
+      renderMatches(matches);
+      renderRecipients();
+      renderMessages();
+      renderIntroRequests();
+      if (isAdmin()) renderAdminQueues();
+      if (!document.getElementById('mapView').classList.contains('hidden')) renderMap();
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const data = getFormData(form);
+      if (!validateRegistration(form, data)) return;
+      state.users.unshift({ id: uid(), ...data, role: 'agent', approvalStatus: 'pending', createdAt: new Date().toISOString() });
+      form.reset();
+      alert('Registration submitted. An admin must approve this agent before sign-in access is enabled.');
+      saveState();
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = getFormData(e.target);
+      const user = state.users.find(u => normalize(u.email) === normalize(data.email) && u.password === data.password);
+      if (!user) { alert('Invalid email or password.'); return; }
+      if (user.approvalStatus !== 'approved') { alert('Your account is not approved yet.'); return; }
+      state.currentUserId = user.id;
+      saveState();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => { state.currentUserId = null; saveState(); });
+
+    document.getElementById('listingForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!requireApprovedAgentAction()) return;
+      const form = e.target; const data = getFormData(form);
+      if (!validateListing(form, data)) return;
+      const user = currentUser();
+      state.listings.unshift({ ...data, id: uid(), ownerUserId: user.id, agentName: user.name, brokerage: user.brokerage, visibilityScope: data.confidentiality, approvalStatus: 'pending', createdAt: new Date().toISOString() });
+      form.reset();
+      alert('Listing submitted for admin approval.');
+      saveState();
+    });
+
+    document.getElementById('buyerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!requireApprovedAgentAction()) return;
+      const form = e.target; const data = getFormData(form);
+      if (!validateBuyer(form, data)) return;
+      const user = currentUser();
+      state.buyers.unshift({ ...data, id: uid(), ownerUserId: user.id, agentName: user.name, brokerage: user.brokerage, visibilityScope: data.visibility, approvalStatus: 'pending', createdAt: new Date().toISOString() });
+      form.reset();
+      alert('Buyer need submitted for admin approval.');
+      saveState();
+    });
+
+    document.getElementById('messageForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!requireApprovedAgentAction()) return;
+      const data = getFormData(e.target);
+      if (!data.toUserId || !data.subject || !data.body) { alert('Recipient, subject, and message are required.'); return; }
+      state.messages.unshift({ id: uid(), fromUserId: currentUser().id, toUserId: data.toUserId, subject: data.subject, body: data.body, createdAt: new Date().toISOString() });
+      e.target.reset();
+      saveState();
+    });
+
+    document.querySelectorAll('[data-entry]').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-entry]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isListing = btn.dataset.entry === 'listing';
+      document.getElementById('listingForm').classList.toggle('hidden', !isListing);
+      document.getElementById('buyerForm').classList.toggle('hidden', isListing);
+    }));
+
+    document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('globalSearch').addEventListener('input', render);
+    document.getElementById('mapTypeFilter').addEventListener('change', renderMap);
+    document.getElementById('applyMapFiltersBtn').addEventListener('click', renderMap);
+    document.getElementById('resetMapFiltersBtn').addEventListener('click', () => {
+      document.getElementById('mapSearchInput').value = '';
+      document.getElementById('mapMinPrice').value = '';
+      document.getElementById('mapMaxPrice').value = '';
+      renderMap();
+    });
+
+    window.deleteItem = function(type, id) {
+      if (type === 'listing') state.listings = state.listings.filter(x => x.id !== id);
+      if (type === 'buyer') state.buyers = state.buyers.filter(x => x.id !== id);
+      saveState();
+    }
+
+    window.startMessageTo = function(userId, subject) {
+      switchTab('messages');
+      document.getElementById('messageRecipient').value = userId;
+      document.querySelector('#messageForm [name="subject"]').value = subject.replace(/&#039;/g, "'");
+      document.querySelector('#messageForm [name="body"]').focus();
+    }
+
+    window.requestIntroduction = function(type, id) {
+      if (!requireApprovedAgentAction()) return;
+      const collection = type === 'listing' ? state.listings : state.buyers;
+      const record = collection.find(x => x.id === id);
+      if (!record) return;
+      if (record.ownerUserId === currentUser().id) { alert('You already own this record.'); return; }
+      state.introRequests.unshift({
+        id: uid(), requestorUserId: currentUser().id, targetUserId: record.ownerUserId,
+        subject: `Introduction request: ${record.title}`,
+        body: `Please share availability and next steps regarding ${record.title}. `,
+        sourceType: type, sourceRecordId: id, status: 'pending', adminStatus: 'pending', createdAt: new Date().toISOString()
+      });
+      alert('Introduction request submitted for admin review.');
+      saveState();
+    }
+
+    window.createMatchIntroduction = function(listingId, buyerId) {
+      if (!requireApprovedAgentAction()) return;
+      const listing = state.listings.find(x => x.id === listingId); const buyer = state.buyers.find(x => x.id === buyerId);
+      if (!listing || !buyer) return;
+      state.introRequests.unshift({
+        id: uid(), requestorUserId: currentUser().id, targetUserId: listing.ownerUserId,
+        subject: `Mutual intro request: ${listing.title} ↔ ${buyer.title}`,
+        body: `Requesting introduction to discuss potential match between listing "${listing.title}" and buyer need "${buyer.title}".`,
+        sourceType: 'match', sourceRecordId: listingId + ':' + buyerId, status: 'pending', adminStatus: 'pending', createdAt: new Date().toISOString()
+      });
+      alert('Mutual introduction request submitted for admin review.');
+      saveState();
+    }
+
+    window.approveAgent = function(id) { const u = state.users.find(x => x.id === id); if (u) u.approvalStatus = 'approved'; saveState(); }
+    window.rejectAgent = function(id) { const u = state.users.find(x => x.id === id); if (u) u.approvalStatus = 'rejected'; saveState(); }
+    window.approveRecord = function(type, id) { const col = type === 'listing' ? state.listings : state.buyers; const r = col.find(x => x.id === id); if (r) r.approvalStatus = 'approved'; saveState(); }
+    window.rejectRecord = function(type, id) { const col = type === 'listing' ? state.listings : state.buyers; const r = col.find(x => x.id === id); if (r) r.approvalStatus = 'rejected'; saveState(); }
+    window.adminApproveIntro = function(id) { const r = state.introRequests.find(x => x.id === id); if (r) { r.adminStatus = 'approved'; r.status = 'pending'; } saveState(); }
+    window.adminRejectIntro = function(id) { const r = state.introRequests.find(x => x.id === id); if (r) { r.adminStatus = 'rejected'; r.status = 'rejected'; } saveState(); }
+    window.approveIntro = function(id) { const r = state.introRequests.find(x => x.id === id); if (r) { r.status = 'approved'; r.adminStatus = r.adminStatus === 'pending' ? 'approved' : r.adminStatus; state.messages.unshift({ id: uid(), fromUserId: r.targetUserId, toUserId: r.requestorUserId, subject: `Approved: ${r.subject}`, body: 'Your introduction request was approved. Please proceed with direct coordination.', createdAt: new Date().toISOString() }); } saveState(); }
+    window.rejectIntro = function(id) { const r = state.introRequests.find(x => x.id === id); if (r) { r.status = 'rejected'; } saveState(); }
+
+    document.getElementById('loadDemoBtn').addEventListener('click', () => {
+      const admin = state.users.find(u => u.role === 'admin');
+      const mary = state.users.find(u => normalize(u.email) === 'mary@kwcp.com');
+      let jordan = state.users.find(u => normalize(u.email) === 'jordan@cutlerhomes.com');
+      let taylor = state.users.find(u => normalize(u.email) === 'taylor@howardhanna.com');
+      if (!jordan) {
+        jordan = { id: uid(), name: 'Jordan Lee', email: 'jordan@cutlerhomes.com', password: 'welcome123', brokerage: 'KW Capital Partners', phone: '614-555-0133', role: 'agent', approvalStatus: 'approved' };
+        state.users.push(jordan);
+      }
+      if (!taylor) {
+        taylor = { id: uid(), name: 'Taylor Brooks', email: 'taylor@howardhanna.com', password: 'welcome123', brokerage: 'KW Capital Partners', phone: '614-555-0112', role: 'agent', approvalStatus: 'approved' };
+        state.users.push(taylor);
+      }
+      state.listings.unshift(
+        { id: uid(), createdAt: new Date().toISOString(), approvalStatus: 'approved', ownerUserId: mary.id, agentName: mary.name, brokerage: mary.brokerage, title: 'Quiet luxury home near Jerome Village', address: '7450 Juniper Crest Dr', area: 'Dublin', state: 'OH', zip: '43016', neighborhood: 'Jerome Village', price: 995000, beds: 5, baths: 4.5, sqft: 4120, timeline: '45 days', sellerReadiness: 'Ready now', lat: 40.1574, lng: -83.1642, features: '3-car garage, first-floor office, finished lower level, covered porch', notes: 'Seller prefers discreet exposure before MLS.', confidentiality: 'Agent-only', status: 'Active quietly', visibilityScope: 'Agent-only' },
+        { id: uid(), createdAt: new Date().toISOString(), approvalStatus: 'approved', ownerUserId: jordan.id, agentName: jordan.name, brokerage: jordan.brokerage, title: 'Powell traditional with pool potential', address: '3880 Carriage House Ln', area: 'Powell', state: 'OH', zip: '43065', neighborhood: 'Golf Village', price: 845000, beds: 4, baths: 3.5, sqft: 3550, timeline: '30-60 days', sellerReadiness: 'Testing discreet demand', lat: 40.1637, lng: -83.0731, features: 'Private yard, main-floor primary, bonus room', notes: 'Would consider strong flexible terms.', confidentiality: 'Can share with signed NDA', status: 'Pocket prospect', visibilityScope: 'Can share with signed NDA' }
+      );
+      state.buyers.unshift(
+        { id: uid(), createdAt: new Date().toISOString(), approvalStatus: 'approved', ownerUserId: taylor.id, agentName: taylor.name, brokerage: taylor.brokerage, title: 'Executive relocation buyer', area: 'Dublin', state: 'OH', neighborhood: 'Jerome Village', minPrice: 850000, maxPrice: 1100000, beds: 4, baths: 3.5, sqft: 3500, timeline: 'Within 60 days', lat: 40.1588, lng: -83.1670, features: 'first-floor office, finished lower level, 3-car garage', notes: 'Fully underwritten and flexible on closing date.', strength: 'Fully underwritten', visibility: 'Agent-only', visibilityScope: 'Agent-only' },
+        { id: uid(), createdAt: new Date().toISOString(), approvalStatus: 'approved', ownerUserId: mary.id, agentName: mary.name, brokerage: mary.brokerage, title: 'Move-up buyer seeking Powell privacy', area: 'Powell', state: 'OH', neighborhood: 'Golf Village', minPrice: 700000, maxPrice: 900000, beds: 4, baths: 2.5, sqft: 3000, timeline: '90 days', lat: 40.1651, lng: -83.0704, features: 'private yard, main-floor primary, office', notes: 'Open to cosmetic updates. Needs good resale profile.', strength: 'Pre-approved', visibility: 'By referral introduction', visibilityScope: 'By referral introduction' }
+      );
+      state.introRequests.unshift({ id: uid(), requestorUserId: mary.id, targetUserId: jordan.id, subject: 'Introduction request: Powell traditional with pool potential', body: 'Please share timing and NDA expectations for this quiet listing.', sourceType: 'listing', sourceRecordId: state.listings[1].id, status: 'pending', adminStatus: 'approved', createdAt: new Date().toISOString() });
+      state.messages.unshift({ id: uid(), fromUserId: taylor.id, toUserId: mary.id, subject: 'Buyer fit for Jerome Village', body: 'My relocating buyer may align with your discreet Jerome Village inventory. Is the seller open to a summer close?', createdAt: new Date().toISOString() });
+      saveState();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'off-market-exchange-pro-data.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    render();
+  </script>
+</body>
+</html>
